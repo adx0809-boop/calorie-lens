@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calorie Lens</title>
+  <meta name="theme-color" content="#237a57">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Calorie Lens">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17201b;
+      --muted: #65706a;
+      --line: #dce3df;
+      --panel: #ffffff;
+      --soft: #f4f7f3;
+      --green: #237a57;
+      --green-dark: #155840;
+      --mint: #dff2e5;
+      --amber: #f3b94d;
+      --red: #c6544d;
+      --shadow: 0 18px 48px rgba(33, 58, 45, .12);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(223, 242, 229, .72), rgba(244, 247, 243, .1) 36%),
+        var(--soft);
+      color: var(--ink);
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .app {
+      width: min(1180px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 22px 0 34px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--green);
+      color: #fff;
+      box-shadow: var(--shadow);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 42px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .date-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .78);
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(320px, .94fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, .86);
+      border: 1px solid rgba(220, 227, 223, .9);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .camera-panel { overflow: hidden; }
+
+    .camera-top {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+      background: #101815;
+    }
+
+    .preview-wrap {
+      position: relative;
+      min-height: 430px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(243, 185, 77, .17), transparent 24%),
+        linear-gradient(135deg, #15231d, #0c1210);
+    }
+
+    video, .preview-img {
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+      object-fit: cover;
+      display: none;
+    }
+
+    .preview-img.active, video.active { display: block; }
+
+    .empty-state {
+      width: min(380px, calc(100% - 36px));
+      display: grid;
+      gap: 18px;
+      place-items: center;
+      text-align: center;
+      color: #eff7f1;
+    }
+
+    .empty-state svg { opacity: .95; }
+
+    .empty-state h2 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .empty-state p {
+      margin: 0;
+      color: rgba(239, 247, 241, .74);
+      line-height: 1.55;
+    }
+
+    .camera-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px;
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 8px;
+      min-height: 42px;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); border-color: #b8c6bd; }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn.primary:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .btn.danger { color: var(--red); }
+    .btn.icon { width: 42px; padding: 0; }
+    .btn:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+
+    .file-input { display: none; }
+
+    .analysis {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .analysis-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .analysis h2, .side h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .confidence {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .suggestions {
+      display: grid;
+      gap: 10px;
+    }
+
+    .suggestion {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 12px;
+      align-items: center;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .suggestion[aria-pressed="true"] {
+      border-color: #6dbb8e;
+      background: #f1faf4;
+      box-shadow: inset 0 0 0 1px #6dbb8e;
+    }
+
+    .suggestion strong { font-size: 15px; }
+    .suggestion span { color: var(--muted); font-size: 13px; }
+    .suggestion b { color: var(--green-dark); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 10px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      min-height: 42px;
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #5da97f;
+      box-shadow: 0 0 0 3px rgba(35, 122, 87, .13);
+    }
+
+    textarea {
+      min-height: 74px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .side {
+      display: grid;
+      gap: 18px;
+    }
+
+    .summary {
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .summary-top {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kcal {
+      font-size: clamp(34px, 8vw, 56px);
+      line-height: .95;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .goal-edit {
+      width: 114px;
+    }
+
+    .progress {
+      height: 12px;
+      border-radius: 999px;
+      background: #e7ece8;
+      overflow: hidden;
+    }
+
+    .progress span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--amber));
+      border-radius: inherit;
+      transition: width .25s ease;
+    }
+
+    .macro-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .macro {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .macro span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .macro strong { font-size: 17px; }
+
+    .log {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .entries {
+      display: grid;
+      gap: 10px;
+      max-height: 470px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .entry {
+      display: grid;
+      grid-template-columns: 58px 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 8px;
+    }
+
+    .entry img {
+      width: 58px;
+      height: 58px;
+      object-fit: cover;
+      border-radius: 7px;
+      background: var(--soft);
+    }
+
+    .entry strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+
+    .entry span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .entry-kcal {
+      font-weight: 800;
+      color: var(--green-dark);
+      white-space: nowrap;
+    }
+
+    .empty-log {
+      color: var(--muted);
+      border: 1px dashed #c7d2cb;
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+      background: rgba(255, 255, 255, .55);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      color: #fff;
+      background: #15231d;
+      border-radius: 8px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow);
+      transition: opacity .18s ease, transform .18s ease;
+      max-width: min(520px, calc(100vw - 24px));
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hide { display: none !important; }
+
+    @media (max-width: 850px) {
+      .app { width: min(100% - 20px, 640px); padding-top: 14px; }
+      header { align-items: start; }
+      .date-pill { display: none; }
+      .layout { grid-template-columns: 1fr; }
+      .preview-wrap, video, .preview-img { min-height: 360px; }
+    }
+
+    @media (max-width: 520px) {
+      .camera-actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .camera-actions .btn.primary { grid-column: span 2; }
+      .form-grid { grid-template-columns: 1fr; }
+      .macro-row { grid-template-columns: 1fr; }
+      .entry { grid-template-columns: 52px 1fr; }
+      .entry-kcal { grid-column: 2; }
+      .entry .btn { grid-column: 2; justify-self: start; width: 38px; height: 38px; }
+      .entry img { width: 52px; height: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none">
+            <path d="M5 10.5c0-2.4 1.9-4.4 4.3-4.4h5.4c2.4 0 4.3 2 4.3 4.4v3c0 2.4-1.9 4.4-4.3 4.4H9.3C6.9 17.9 5 15.9 5 13.5v-3Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M9.2 6.1 8.4 3.9M14.8 6.1l.8-2.2M8.6 12h6.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Calorie Lens</h1>
+          <p>拍照记录饮食，快速估算每日摄入</p>
+        </div>
+      </div>
+      <div class="date-pill" id="todayLabel"></div>
+    </header>
+
+    <section class="layout">
+      <div class="panel camera-panel">
+        <div class="camera-top">
+          <div class="preview-wrap">
+            <video id="video" playsinline muted></video>
+            <img id="preview" class="preview-img" alt="食物照片预览">
+            <div class="empty-state" id="emptyState">
+              <svg width="96" height="96" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+                <rect x="18" y="27" width="60" height="45" rx="9" stroke="currentColor" stroke-width="4"/>
+                <path d="M36 27l5-8h14l5 8" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="48" cy="50" r="13" stroke="currentColor" stroke-width="4"/>
+                <path d="M48 41v9l7 4" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+              <div>
+                <h2>给餐盘拍张照</h2>
+                <p>上传或用摄像头拍摄，应用会生成热量估算，你可以在保存前校正食物和份量。</p>
+              </div>
+            </div>
+          </div>
+          <div class="camera-actions">
+            <button class="btn" id="cameraBtn" type="button" title="打开摄像头">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 4l1.5 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h4L9.5 4h5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="2"/></svg>
+              相机
+            </button>
+            <button class="btn primary" id="captureBtn" type="button" disabled title="拍摄当前画面">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+              拍照分析
+            </button>
+            <label class="btn" for="fileInput" title="上传照片">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              上传
+            </label>
+            <input class="file-input" id="fileInput" type="file" accept="image/*" capture="environment">
+            <button class="btn" id="sampleBtn" type="button" title="使用示例餐盘">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              示例
+            </button>
+          </div>
+        </div>
+
+        <div class="analysis">
+          <div class="analysis-head">
+            <h2>照片估算</h2>
+            <div class="confidence"><i class="dot"></i><span id="confidenceText">等待照片</span></div>
+          </div>
+          <div class="suggestions" id="suggestions"></div>
+          <div class="form-grid">
+            <label>
+              食物名称
+              <input id="foodName" placeholder="例如：鸡胸肉沙拉">
+            </label>
+            <label>
+              份量
+              <select id="portion">
+                <option value="0.7">偏小</option>
+                <option value="1" selected>标准</option>
+                <option value="1.3">偏大</option>
+                <option value="1.7">加大</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label>
+              卡路里
+              <input id="calories" type="number" min="0" step="5" placeholder="0">
+            </label>
+            <label>
+              餐次
+              <select id="mealType">
+                <option>早餐</option>
+                <option>午餐</option>
+                <option selected>晚餐</option>
+                <option>加餐</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            备注
+            <textarea id="notes" placeholder="可记录酱料、饮品、烹饪方式等"></textarea>
+          </label>
+          <button class="btn primary" id="saveBtn" type="button" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" stroke="currentColor" stroke-width="2"/><path d="M7 3v6h8M7 21v-8h10v8" stroke="currentColor" stroke-width="2"/></svg>
+            保存到今天
+          </button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel summary">
+          <div class="summary-top">
+            <div>
+              <h2>今日摄入</h2>
+              <div class="kcal"><span id="totalKcal">0</span></div>
+              <div id="goalText">目标 2000 kcal</div>
+            </div>
+            <label class="goal-edit">
+              每日目标
+              <input id="goalInput" type="number" min="800" step="50" value="2000">
+            </label>
+          </div>
+          <div class="progress" aria-label="每日目标进度"><span id="progressBar"></span></div>
+          <div class="macro-row">
+            <div class="macro"><span>记录数</span><strong id="mealCount">0</strong></div>
+            <div class="macro"><span>剩余</span><strong id="remainingKcal">2000</strong></div>
+            <div class="macro"><span>平均/餐</span><strong id="avgKcal">0</strong></div>
+          </div>
+        </div>
+
+        <div class="panel log">
+          <div class="log-head">
+            <h2>今日记录</h2>
+            <button class="btn danger icon" id="clearBtn" type="button" title="清空今天">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="entries" id="entries"></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <canvas id="canvas" class="hide"></canvas>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      stream: null,
+      imageData: "",
+      selected: null,
+      entries: [],
+      goal: Number(localStorage.getItem("calorie-lens-goal")) || 2000
+    };
+
+    const foods = [
+      { name: "鸡胸肉沙拉", kcal: 430, detail: "蔬菜 + 蛋白质，少量酱料", tags: ["green", "lean"] },
+      { name: "米饭配肉菜", kcal: 720, detail: "主食 + 肉类 + 炒菜", tags: ["plate", "warm"] },
+      { name: "牛肉面/汤面", kcal: 650, detail: "面条、肉类、汤底", tags: ["bowl", "warm"] },
+      { name: "三明治套餐", kcal: 560, detail: "面包、蛋白质、酱料", tags: ["bread", "light"] },
+      { name: "汉堡薯条", kcal: 980, detail: "高脂主食 + 油炸配餐", tags: ["bread", "fried"] },
+      { name: "寿司/饭团", kcal: 520, detail: "米饭、鱼肉或馅料", tags: ["rice", "light"] },
+      { name: "水果酸奶碗", kcal: 360, detail: "水果、酸奶、谷物", tags: ["fruit", "light"] },
+      { name: "披萨", kcal: 840, detail: "芝士、面饼、肉类配料", tags: ["bread", "warm"] }
+    ];
+
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+    const storageKey = () => `calorie-lens-${todayKey()}`;
+    const currency = new Intl.NumberFormat("zh-CN");
+
+    function init() {
+      $("todayLabel").textContent = new Intl.DateTimeFormat("zh-CN", {
+        year: "numeric", month: "long", day: "numeric", weekday: "long"
+      }).format(new Date());
+      $("goalInput").value = state.goal;
+      state.entries = JSON.parse(localStorage.getItem(storageKey()) || "[]");
+      wireEvents();
+      renderSuggestions([]);
+      renderDashboard();
+    }
+
+    function wireEvents() {
+      $("cameraBtn").addEventListener("click", startCamera);
+      $("captureBtn").addEventListener("click", capturePhoto);
+      $("fileInput").addEventListener("change", handleUpload);
+      $("sampleBtn").addEventListener("click", loadSample);
+      $("saveBtn").addEventListener("click", saveEntry);
+      $("clearBtn").addEventListener("click", clearToday);
+      $("goalInput").addEventListener("input", () => {
+        state.goal = Math.max(800, Number($("goalInput").value) || 2000);
+        localStorage.setItem("calorie-lens-goal", state.goal);
+        renderDashboard();
+      });
+      $("portion").addEventListener("change", updatePortionCalories);
+      $("calories").addEventListener("input", () => $("saveBtn").disabled = !canSave());
+      $("foodName").addEventListener("input", () => $("saveBtn").disabled = !canSave());
+    }
+
+    async function startCamera() {
+      try {
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        $("video").srcObject = state.stream;
+        await $("video").play();
+        $("video").classList.add("active");
+        $("preview").classList.remove("active");
+        $("emptyState").classList.add("hide");
+        $("captureBtn").disabled = false;
+        toast("摄像头已打开");
+      } catch (error) {
+        toast("无法打开摄像头，请改用上传照片");
+      }
+    }
+
+    function capturePhoto() {
+      const video = $("video");
+      if (!video.videoWidth) return;
+      const canvas = $("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      setImage(canvas.toDataURL("image/jpeg", .82));
+    }
+
+    function handleUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => setImage(reader.result);
+      reader.readAsDataURL(file);
+    }
+
+    function loadSample() {
+      const svg = encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620">
+          <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#f2eee6"/><stop offset="1" stop-color="#d9e7df"/></linearGradient></defs>
+          <rect width="900" height="620" fill="url(#bg)"/>
+          <ellipse cx="452" cy="323" rx="286" ry="206" fill="#f8faf7" stroke="#d4d9d2" stroke-width="12"/>
+          <path d="M238 314c46-79 137-105 209-75 39 16 74 51 91 98-85 57-216 61-300-23Z" fill="#5aa56d"/>
+          <circle cx="345" cy="274" r="26" fill="#e9493d"/><circle cx="409" cy="248" r="20" fill="#f4c446"/>
+          <path d="M515 250c69 20 120 71 125 134-65 37-165 34-220-19 7-57 42-98 95-115Z" fill="#d98d4d"/>
+          <path d="M522 248c42 18 72 51 84 93" stroke="#7b4424" stroke-width="9" stroke-linecap="round" opacity=".35"/>
+          <path d="M302 384c85-22 178-21 268 2" stroke="#f4f0dc" stroke-width="42" stroke-linecap="round"/>
+        </svg>`);
+      setImage(`data:image/svg+xml;charset=utf-8,${svg}`);
+    }
+
+    async function setImage(dataUrl) {
+      state.imageData = dataUrl;
+      $("preview").src = dataUrl;
+      $("preview").classList.add("active");
+      $("video").classList.remove("active");
+      $("emptyState").classList.add("hide");
+      $("captureBtn").disabled = true;
+      stopCamera();
+      $("confidenceText").textContent = "分析中...";
+      const result = await analyzeFood(dataUrl);
+      renderSuggestions(result.suggestions);
+      selectSuggestion(result.suggestions[0]);
+      $("confidenceText").textContent = `${Math.round(result.confidence * 100)}% 置信度`;
+    }
+
+    function stopCamera() {
+      if (!state.stream) return;
+      state.stream.getTracks().forEach((track) => track.stop());
+      state.stream = null;
+    }
+
+    async function analyzeFood(dataUrl) {
+      try {
+        const response = await fetch("/api/analyze-food", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: dataUrl })
+        });
+        if (response.ok) return await response.json();
+      } catch (_) {
+        // Local fallback keeps the app usable without a server-side vision model.
+      }
+      return localEstimate(dataUrl);
+    }
+
+    function localEstimate(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = $("canvas");
+          const size = 96;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, size, size);
+          const pixels = ctx.getImageData(0, 0, size, size).data;
+          let green = 0, warm = 0, pale = 0, dark = 0, saturated = 0;
+          for (let i = 0; i < pixels.length; i += 16) {
+            const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            if (g > r * 1.08 && g > b * 1.05) green++;
+            if (r > 145 && g > 78 && g < 205 && b < 120) warm++;
+            if (r > 185 && g > 170 && b > 145) pale++;
+            if (max < 90) dark++;
+            if (max - min > 58) saturated++;
+          }
+          let ranked = [...foods];
+          ranked = ranked.map((food) => {
+            let score = Math.random() * .05;
+            if (food.tags.includes("green")) score += green * .018;
+            if (food.tags.includes("warm")) score += warm * .014;
+            if (food.tags.includes("bread")) score += pale * .01;
+            if (food.tags.includes("fried")) score += warm * .012 + saturated * .006;
+            if (food.tags.includes("light")) score += green * .009 + pale * .004 - dark * .006;
+            if (food.tags.includes("rice")) score += pale * .012;
+            return { ...food, score };
+          }).sort((a, b) => b.score - a.score).slice(0, 3);
+          const confidence = Math.max(.42, Math.min(.81, ranked[0].score / 16));
+          resolve({ confidence, suggestions: ranked });
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    function renderSuggestions(items) {
+      const list = items.length ? items : foods.slice(0, 3);
+      $("suggestions").innerHTML = list.map((food, index) => `
+        <button class="suggestion" type="button" data-index="${index}" aria-pressed="false">
+          <span><strong>${food.name}</strong><span>${food.detail}</span></span>
+          <b>${food.kcal} kcal</b>
+        </button>
+      `).join("");
+      Array.from($("suggestions").children).forEach((button, index) => {
+        button.addEventListener("click", () => selectSuggestion(list[index]));
+      });
+    }
+
+    function selectSuggestion(food) {
+      if (!food) return;
+      state.selected = food;
+      $("foodName").value = food.name;
+      $("portion").value = "1";
+      $("calories").value = food.kcal;
+      Array.from($("suggestions").children).forEach((button) => {
+        button.setAttribute("aria-pressed", button.textContent.includes(food.name));
+      });
+      $("saveBtn").disabled = !canSave();
+    }
+
+    function updatePortionCalories() {
+      if (!state.selected) return;
+      const multiplier = Number($("portion").value);
+      $("calories").value = Math.round(state.selected.kcal * multiplier / 5) * 5;
+    }
+
+    function canSave() {
+      return Boolean(state.imageData && $("foodName").value.trim() && Number($("calories").value) > 0);
+    }
+
+    function saveEntry() {
+      if (!canSave()) return;
+      const entry = {
+        id: crypto.randomUUID(),
+        date: todayKey(),
+        time: new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }),
+        food: $("foodName").value.trim(),
+        kcal: Number($("calories").value),
+        meal: $("mealType").value,
+        notes: $("notes").value.trim(),
+        image: state.imageData
+      };
+      state.entries.unshift(entry);
+      persist();
+      resetComposer();
+      renderDashboard();
+      toast("已保存到今天");
+    }
+
+    function resetComposer() {
+      $("foodName").value = "";
+      $("calories").value = "";
+      $("notes").value = "";
+      $("portion").value = "1";
+      $("preview").classList.remove("active");
+      $("preview").removeAttribute("src");
+      $("emptyState").classList.remove("hide");
+      $("confidenceText").textContent = "等待照片";
+      state.imageData = "";
+      state.selected = null;
+      $("saveBtn").disabled = true;
+      renderSuggestions([]);
+    }
+
+    function persist() {
+      localStorage.setItem(storageKey(), JSON.stringify(state.entries));
+    }
+
+    function renderDashboard() {
+      const total = state.entries.reduce((sum, entry) => sum + entry.kcal, 0);
+      const remaining = Math.max(0, state.goal - total);
+      $("totalKcal").textContent = currency.format(total);
+      $("goalText").textContent = `目标 ${currency.format(state.goal)} kcal`;
+      $("remainingKcal").textContent = currency.format(remaining);
+      $("mealCount").textContent = state.entries.length;
+      $("avgKcal").textContent = state.entries.length ? currency.format(Math.round(total / state.entries.length)) : "0";
+      $("progressBar").style.width = `${Math.min(100, total / state.goal * 100)}%`;
+      renderEntries();
+    }
+
+    function renderEntries() {
+      if (!state.entries.length) {
+        $("entries").innerHTML = `<div class="empty-log">今天还没有记录</div>`;
+        return;
+      }
+      $("entries").innerHTML = state.entries.map((entry) => `
+        <article class="entry">
+          <img src="${entry.image}" alt="${entry.food}">
+          <div>
+            <strong>${entry.food}</strong>
+            <span>${entry.meal} · ${entry.time}${entry.notes ? ` · ${entry.notes}` : ""}</span>
+          </div>
+          <div class="entry-kcal">${entry.kcal} kcal</div>
+          <button class="btn danger icon" type="button" data-delete="${entry.id}" title="删除记录">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </article>
+      `).join("");
+      document.querySelectorAll("[data-delete]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.entries = state.entries.filter((entry) => entry.id !== button.dataset.delete);
+          persist();
+          renderDashboard();
+        });
+      });
+    }
+
+    function clearToday() {
+      if (!state.entries.length) return;
+      if (!confirm("清空今天的所有饮食记录？")) return;
+      state.entries = [];
+      persist();
+      renderDashboard();
+      toast("今天的记录已清空");
+    }
+
+    function toast(message) {
+      $("toast").textContent = message;
+      $("toast").classList.add("show");
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200);
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
